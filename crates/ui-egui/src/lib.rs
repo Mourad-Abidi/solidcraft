@@ -245,6 +245,7 @@ mod status_tests {
         assert!(app.session.log.last().is_some_and(|l| l.starts_with("Redo: ") && !l.contains("edit.redo")), "{:?}", app.session.log.last());
     }
 }
+pub mod modules;
 mod app_bar_custom;
 mod app_plugins;
 #[cfg(test)]
@@ -516,10 +517,26 @@ pub(crate) use control::ControlRequest;
 /// and Shift-snapped orbits land inside it, free orbiting does not linger in it.
 pub const ORTHO_FACE_TOLERANCE: f64 = 1.0_f64.to_radians();
 
+/// Active mode for workspaces/ribbon (MCAD, SIM, ECAD, CAM, DATA, TREE)
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ActiveMode {
+    #[default]
+    Mcad,
+    Sim,
+    Ecad,
+    Cam,
+    Data,
+    Tree,
+}
+
 /// UI state that automation can read and set (`ui.set`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct UiState {
+    pub active_mode: ActiveMode,
+    pub ecad_state: modules::ecad::EcadState,
+    pub sim_state: modules::sim::SimState,
     /// Effective shell mode; automation can override the saved preference for this session.
     pub layout: ui_kit::LayoutMode,
     /// Ribbon tab; SHEET METAL and the contextual SKETCH join the seven design tabs.
@@ -634,6 +651,9 @@ impl Default for UiState {
             agent_cursor: Default::default(),
             tool_cursor: false,
             recent_colors: Vec::new(),
+            active_mode: Default::default(),
+            ecad_state: Default::default(),
+            sim_state: Default::default(),
         }
     }
 }
